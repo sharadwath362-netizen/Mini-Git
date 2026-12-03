@@ -1,0 +1,13 @@
+# Build artifacts
+*.o
+*.exe
+*.out
+
+# Temporary test repositories
+tests/tmp_unit_repo/
+tests/tmp_cli_repo/
+.minigit/
+
+# Editor / OS files
+.DS_Store
+Thumbs.db

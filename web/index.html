@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#06070a">
+<meta name="description" content="Mini Git — a cinematic interactive laboratory for DAGs, Merkle trees, commits and version control.">
+<title>Mini Git — History Becomes a Graph</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<div id="scene"><canvas id="particles"></canvas></div>
+<div class="grid"></div><div class="cursor-aura"></div><div class="scanline"></div>
+<div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div>
+<div class="progress"><i id="progressBar"></i></div>
+<div class="telemetry" aria-hidden="true"><span><i id="backendLed"></i> <span id="backendMode">C11 BACKEND</span></span><span>SHA-256 / LIVE</span><span id="telemetryClock">00:00:00</span></div>
+
+<header class="hud"><nav class="nav">
+  <div class="brand"><span class="brand-mark"></span>MINI GIT</div>
+  <button class="navbtn active" data-target="overview">Overview</button>
+  <button class="navbtn" data-target="studio">Live Engine</button>
+  <button class="navbtn" data-target="arena">LCA Arena</button>
+  <button class="navbtn" data-target="architecture">Architecture</button>
+  <button class="navbtn" data-target="cli">CLI</button>
+  <button class="nav-search" id="openPalette">⌕ <span>Search</span><span class="kbd">⌘K</span></button>
+</nav></header>
+
+<div class="palette" id="palette"><div class="palette-box" id="paletteBox"><div class="pinput"><span>⌕</span><input id="paletteInput" placeholder="Run a command or jump somewhere…" autocomplete="off"><span class="kbd">ESC</span></div><div class="plist" id="paletteList"></div></div></div>
+
+<div class="cyber-orb orb-a"></div><div class="cyber-orb orb-b"></div>
+<div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+<div class="data-rain" aria-hidden="true"><span>01001101</span><span>10110101</span><span>SHA256</span><span>00101110</span><span>DAG::LIVE</span></div>
+<div class="signal-dock"><i></i><span id="signalText">GRAPH / STABLE</span><span>·</span><span id="velocityText">0.0 px/ms</span></div>
+
+<main>
+<section id="overview" class="hero"><div class="hero-wrap"><div class="hero-grid">
+  <div>
+    <div class="eyebrow reveal-up"><span class="live"></span>MINI GIT / VISUAL VERSION CONTROL</div>
+    <h1 class="display"><span class="reveal"><span>History</span></span><span class="reveal"><span class="grad">becomes</span></span><span class="reveal"><span>a graph.</span></span></h1>
+    <p class="hero-copy reveal-up">A playable visual laboratory where commits become constellations, hashes become signals, and merge logic becomes something you can physically feel.</p>
+    <div class="actions reveal-up"><button class="btn primary magnetic" data-scroll="studio">Launch the live engine →</button><button class="btn secondary magnetic" data-scroll="architecture">Enter the architecture</button></div>
+    <div class="hash-strip reveal-up"><b>SHA-256</b><code id="heroHash">3f84c9e8a7d2b6c1e04f7a91c62d8e5a7c2f9d0b6e1a3c8...</code></div>
+  </div>
+  <div class="stage tilt reveal-up"><div class="stage-glow"></div><div class="terminal">
+    <div class="bar"><div class="traffic"><i></i><i></i><i></i></div><div class="terminal-title">mini-git / c11-live-engine</div><div style="width:25px"></div></div>
+    <div class="terminal-body">
+      <div class="term"><span class="prompt">minigit@c11</span><span class="command"> ~/repo $ minigit log --graph --json</span></div>
+      <div class="term output" id="terminalOutput">connecting to C11 backend…</div>
+      <div class="quick"><button class="pill" data-command="commit">minigit commit</button><button class="pill" data-command="branch">minigit branch</button><button class="pill" data-command="merge">minigit merge</button></div>
+      <div class="hero-graph"><svg id="heroSvg" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid meet"><path class="edge active" d="M80 230 C170 230 175 170 270 170 S380 100 480 100"/><path class="edge" d="M270 170 C335 220 390 235 500 225"/><path class="edge" d="M480 100 C510 145 515 185 500 225"/><circle class="packet" r="3"><animateMotion dur="2.5s" repeatCount="indefinite" path="M80 230 C170 230 175 170 270 170 S380 100 480 100"/></circle><g class="node"><circle cx="80" cy="230" r="11"/><circle cx="80" cy="230" r="3"/><text x="68" y="254">3e1b8a4</text></g><g class="node"><circle cx="270" cy="170" r="11"/><circle cx="270" cy="170" r="3"/><text x="258" y="194">6c82be1</text></g><g class="node"><circle cx="480" cy="100" r="11"/><circle cx="480" cy="100" r="3"/><text x="468" y="124">9f31a2d</text></g><g class="node"><circle cx="500" cy="225" r="11"/><circle cx="500" cy="225" r="3"/><text x="488" y="249">merge</text></g></svg></div>
+    </div>
+  </div></div>
+</div></div></section>
+
+<div class="marquee"><div class="marquee-track"><span><b>01</b> DAG HISTORY</span><span><b>02</b> MERKLE ROOTS</span><span><b>03</b> LCA TRAVERSAL</span><span><b>04</b> CONTENT ADDRESSING</span><span><b>05</b> CRYPTOGRAPHIC INTEGRITY</span><span><b>01</b> DAG HISTORY</span><span><b>02</b> MERKLE ROOTS</span><span><b>03</b> LCA TRAVERSAL</span><span><b>04</b> CONTENT ADDRESSING</span><span><b>05</b> CRYPTOGRAPHIC INTEGRITY</span></div></div>
+
+<section class="section"><div class="kicker">00 / The feeling</div><h2 class="title">Version control,<br>without the black box.</h2><p class="copy">Every operation below is deliberately tactile. Hover the graph, mutate a file, stage it, commit it, and watch the C11 engine's real DAG and Merkle snapshots update live.</p><div class="split"><article class="card feature tilt reveal-up"><span class="icon">01</span><span class="signal">REAL-TIME</span><h3>History has gravity.</h3><p>Commits are not cards in a list. They are nodes connected by parent pointers, with branches pulling the timeline into a living topology.</p><div class="orbit"></div></article><article class="card feature tilt reveal-up"><span class="icon">02</span><span class="signal">CONTENT-ADDRESSED</span><h3>Data leaves fingerprints.</h3><p>Change one character and the cryptographic identity of the content shifts. The hash lab below turns that avalanche into motion.</p><div class="orbit" style="animation-direction:reverse;opacity:.55"></div></article></div></section>
+
+<section id="studio" class="section"><div class="kicker">01 / Live engine</div><h2 class="title">Play the repository.</h2><p class="copy">A live IDE, Commit DAG, and Merkle Snapshot inspector wired directly to <code class="mono" style="color:var(--electric)">minigit.exe</code> via JSON.</p>
+<div class="studio">
+  <div class="studio-top"><div class="studio-brand"><span class="led"></span>MINI-GIT STUDIO</div><button class="tool" id="newFileBtn">+ new file</button><button class="tool" id="refreshBtn">↻ sync</button><div class="studio-status" id="repoStatus">connecting…</div></div>
+  <div class="studio-body">
+    <div class="pane"><div class="pane-head"><span>Explorer</span><span id="fileCount">0 files</span></div><div class="files" id="fileList"></div></div>
+    <div class="pane">
+      <div class="pane-head"><span>Editor / working tree</span><span id="activeFilePath">—</span></div>
+      <div class="editor-tabs" id="fileTabs"></div>
+      <div class="editor" id="editor"></div>
+      <textarea class="editor-area" id="editorArea" spellcheck="false"></textarea>
+      <div class="editor-actions">
+        <span class="state clean" id="stateBadge">CLEAN</span>
+        <button class="stage" id="saveFileBtn">Save</button>
+        <button class="stage stage-btn" id="stageBtn">Stage file</button>
+        <button class="stage" id="unstageBtn">Unstage</button>
+        <button class="stage" id="stageAllBtn">Add .</button>
+        <button class="stage danger-btn" id="deleteFileBtn">Delete file</button>
+      </div>
+      <div class="commit"><input id="commitInput" value="feat: mutate the graph engine" spellcheck="false"><button id="commitBtn">COMMIT SNAPSHOT →</button></div>
+    </div>
+    <div class="pane">
+      <div class="pane-head"><span>DAG / Merkle snapshot</span><span id="dagCount">0 commits</span></div>
+      <div class="dag" id="dag">
+        <div class="dag-tools">
+          <button class="tool" id="addBranch">+ branch</button>
+          <select class="tool-select" id="branchSelect" title="Select branch"></select>
+          <button class="tool" id="checkoutBtn">checkout</button>
+          <button class="tool" id="mergeBtn">merge</button>
+          <button class="tool danger-btn" id="deleteBranchBtn">- branch</button>
+          <button class="tool" id="pulseGraph">pulse</button>
+        </div>
+        <svg id="dagSvg" viewBox="0 0 420 360"></svg>
+      </div>
+      <div class="merkle"><div class="selected"><strong id="selectedCommit">No commit selected</strong><code id="selectedHash">hash: —</code></div><div class="tree" id="tree"></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="architecture" class="section"><div class="kicker">02 / Architecture</div><h2 class="title">The machine underneath<br>the interface.</h2><p class="copy">Scroll through the chain. The visual system reacts as the conceptual layer changes.</p><div class="arch" id="arch"><div class="arch-copy"><div class="step active" data-step="0"><b>01 — OBJECT</b><h3>Files become content.</h3><p>Raw bytes are fingerprinted in 4 KB chunks and stored as content-addressed objects.</p></div><div class="step" data-step="1"><b>02 — SNAPSHOT</b><h3>Merkle roots compress state.</h3><p>Directory structure points toward child hashes until one root represents the snapshot.</p></div><div class="step" data-step="2"><b>03 — COMMIT</b><h3>Parents create history.</h3><p>A commit stores metadata plus parent pointers, producing a DAG rather than a linear file.</p></div><div class="step" data-step="3"><b>04 — MERGE</b><h3>LCA becomes the fulcrum.</h3><p>Three-way merge reasoning starts at the lowest common ancestor shared by both branches.</p></div></div><div class="arch-visual"><svg viewBox="0 0 700 590"><path class="arch-edge active" data-e="0" d="M350 470 C350 390 350 360 350 310"/><path class="arch-edge" data-e="1" d="M350 310 C280 240 220 220 175 165"/><path class="arch-edge" data-e="2" d="M350 310 C420 240 480 220 525 165"/><path class="arch-edge" data-e="3" d="M175 165 C220 80 300 72 350 100 S480 80 525 165"/><circle class="arch-node active" data-n="0" cx="350" cy="470" r="22"/><circle class="arch-node" data-n="1" cx="350" cy="310" r="22"/><circle class="arch-node" data-n="2" cx="175" cy="165" r="22"/><circle class="arch-node" data-n="3" cx="525" cy="165" r="22"/><circle class="arch-node merge" data-n="4" cx="350" cy="100" r="27"/><text class="arch-text" x="332" y="474">BLOB</text><text class="arch-text" x="332" y="314">TREE</text><text class="arch-text" x="155" y="169">COMMIT</text><text class="arch-text" x="505" y="169">BRANCH</text><text class="arch-text" x="327" y="104">LCA</text><text class="arch-hash" x="315" y="501">sha256 · content</text><text class="arch-hash" x="314" y="340">root · snapshot</text><text class="arch-hash" x="135" y="194">parent pointer</text><text class="arch-hash" x="485" y="194">feature-x</text></svg></div></div></section>
+
+<section id="arena" class="section"><div class="kicker">03 / LCA arena</div><h2 class="title">Find the shared past.</h2><p class="copy">A three-way merge is easier to understand when the graph answers you back. Trace the active branches in your repository until their Lowest Common Ancestor lights up.</p><div class="arena"><div class="arena-head"><strong>MERGE / THREE-WAY TRACE</strong><span id="arenaStatus">idle · choose a trace</span><div class="speed"><button data-speed="1" class="active">1×</button><button data-speed=".6">0.6×</button><button data-speed="1.8">1.8×</button></div></div><div class="arena-body" id="arenaBody"><svg id="arenaSvg" viewBox="0 0 1000 560" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></svg><div class="shock" id="shock"></div><div class="arena-controls"><button class="trace" id="traceLca">Trace Lowest Common Ancestor →</button></div></div></div></section>
+
+<section class="section"><div class="kicker">04 / Cryptographic toys</div><h2 class="title">Break it. Hash it.<br>Watch the avalanche.</h2><p class="copy">Tiny experiments for the machinery behind immutable history, paired with live zero-duplicate storage metrics from the C11 object store.</p><div class="bento"><article class="card bento-card large tilt reveal-up"><h3>SHA-256 Avalanche Lab</h3><p>Change one character. The fingerprint should move dramatically.</p><input id="shaInput" class="hash-input" value="mini-git / merkle-root" spellcheck="false"><div class="hash-matrix" id="hashMatrix"></div><div class="stat"><span>BIT FLIPS</span><strong id="bitFlipCount">0 / 256</strong></div></article><article class="card bento-card tilt reveal-up"><h3>DAG Cycle Guard</h3><p>Try enabling an invalid edge. The graph refuses to fold back into itself.</p><div class="toggle-row"><button class="toggle" id="cycleToggle"><div class="knob"></div></button><div><div class="cycle-title" id="cycleTitle">Cycle blocked</div><div class="cycle-detail" id="cycleDetail">DAG invariant preserved</div></div></div><div class="guard"><div class="ring"></div><svg viewBox="0 0 240 135" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><line x1="68" y1="68" x2="120" y2="17" stroke="rgba(255,255,255,.18)" stroke-width="1.4"/><line x1="120" y1="17" x2="172" y2="68" stroke="rgba(255,255,255,.18)" stroke-width="1.4"/></svg><div class="g-node ga">A</div><div class="g-node gb">B</div><div class="g-node gc">C</div></div><div class="guard-state" id="guardState">A → B → C · no path back to A</div></article><article class="card bento-card full tilt reveal-up"><h3>Zero-Duplicate Storage Meter</h3><p>Identical blobs in <code class="mono" style="color:var(--electric)">.minigit/objects/</code> are reused across snapshots instead of duplicated.</p><div class="meter"><div class="track"><div class="fill" id="meterFill"></div></div><div class="meter-row"><span>UNIQUE BLOBS<br><strong id="uniqueBlobs">0</strong></span><span>REUSED REFERENCES<br><strong id="reusedBlobs">0</strong></span><span>SAVED<br><strong id="savedPct">0%</strong></span></div></div></article></div></section>
+
+<section id="cli" class="section"><div class="kicker">05 / Command layer</div><h2 class="title">The familiar interface.<br>Underneath, a graph.</h2><p class="copy">Filter the command deck or use the same command palette that powers the lab.</p><div class="cli card"><div class="cli-top"><span class="mono" style="color:#b9ffdc;font-size:10px">$</span><input id="cliSearch" placeholder="Filter commands…"><span class="kbd">⌘K</span></div><div class="cli-list" id="cliList"></div></div></section>
+</main>
+<footer><div class="footer"><div>MINI<span>GIT</span> · C11 ENGINE + DAGs + MERKLE TREES</div><div>PLAYABLE VERSION CONTROL LAB · 2026</div></div></footer>
+<div class="toast" id="toast"><div class="toast-inner" id="toastText">Command executed.</div></div>
+</body>
+</html>

@@ -6,6 +6,7 @@
 # Temporary test repositories
 tests/tmp_unit_repo/
 tests/tmp_cli_repo/
+demo_repo/
 .minigit/
 
 # Editor / OS files

@@ -330,7 +330,7 @@ function confirmD(q, y) {
 function after(r, { seal } = {}) {
   say(r.msg, r.ok);
   if (r.conf) S.conf = r.conf;
-  else if (r.ok) S.conf = [];
+  else if (r.ok && r.commit) S.conf = [];
   S.lca = r.ok && r.lca ? r.lca : r.conf ? r.lca : null;
   if (S.lca) setTimeout(() => { S.lca = null; if (S.G) graph(true); }, 9000);
   if (r.ok && r.commit && !seal) S.sel = r.commit;
@@ -678,22 +678,32 @@ document.addEventListener('click', async (e) => {
 function jump(id) {
   const el = $('#' + id);
   if (!el) return;
-  $('#menu').classList.remove('open');
-  $('#idx').setAttribute('aria-expanded', 'false');
+  setMenu(false);
   const y = id === 'history' ? el.offsetTop + el.offsetHeight - innerHeight : el.offsetTop;
   scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
 }
 
 /* chrome: nav, menu, scroll, cursor, drag */
 $('#rail').innerHTML = CH.map((c, i) => `<a href="#${c[0]}" data-id="${c[0]}"><span>0${i}</span><b>${c[1]}</b></a>`).join('');
-$('#menu').insertAdjacentHTML('afterbegin', CH.map((c, i) => `<a href="#${c[0]}" data-id="${c[0]}"><small>0${i}</small>${c[1]}</a>`).join(''));
+$('#menu .mi').innerHTML = CH.map((c, i) => `<a href="#${c[0]}" data-id="${c[0]}"><small>0${i}</small>${c[1]}</a>`).join('');
 document.addEventListener('click', (e) => {
   const a = e.target.closest('#rail a,#menu a');
   if (a) { e.preventDefault(); jump(a.dataset.id); }
 });
-$('#idx').onclick = () => { $('#menu').classList.add('open'); $('#idx').setAttribute('aria-expanded', 'true'); };
-$('#mx').onclick = () => { $('#menu').classList.remove('open'); $('#idx').setAttribute('aria-expanded', 'false'); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#mx').click(); });
+const MN = $('#menu'), MS = $('#ms'), canScroll = () => MS.scrollHeight > MS.clientHeight + 1;
+function setMenu(o) {
+  if (MN.classList.contains('open') === o) return;
+  if (o) MS.scrollTop = 0;
+  MN.classList.toggle('open', o);
+  $('#idx').setAttribute('aria-expanded', String(o));
+  if (o) setTimeout(() => MN.classList.contains('open') && MS.focus({ preventScroll: true }), 40);
+  else if (MN.contains(document.activeElement)) $('#idx').focus({ preventScroll: true });
+}
+$('#idx').onclick = () => setMenu(true);
+$('#mx').onclick = () => setMenu(false);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
+MN.addEventListener('wheel', (e) => { if (MS.contains(e.target) && canScroll()) return; e.preventDefault(); if (canScroll()) MS.scrollTop += e.deltaY; }, { passive: false });
+MN.addEventListener('touchmove', (e) => { if (!canScroll()) e.preventDefault(); }, { passive: false });
 
 const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
 $$('.rv').forEach((e) => io.observe(e));

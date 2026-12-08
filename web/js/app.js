@@ -245,7 +245,8 @@ const DemoG = {
   },
   resolve(p, c) { E.wt.set(p, c); E.ix.set(p, bl(c)); return ok('Resolved ' + p); },
   edit(p) { E.wt.set(p, (E.wt.get(p) || '') + '// edited ' + new Date().toLocaleTimeString() + '\n'); return ok('Edited ' + p); },
-  create(p) { if (!p || E.wt.has(p)) return no(-3, 'Pick a new file name'); E.wt.set(p, '/* ' + p + ' */\n'); return ok('Created ' + p); },
+  save(p, c) { E.wt.set(p, c); return ok('Saved ' + p); },
+  create(p, c) { if (!p || E.wt.has(p)) return no(-3, 'Pick a new file name'); E.wt.set(p, c ?? ('/* ' + p + ' */\n')); return ok('Created ' + p); },
   remove(p) { E.wt.delete(p); return ok('Deleted ' + p + ' from disk'); },
 };
 
@@ -281,9 +282,15 @@ const G = {
     r.msg = 'Edited ' + p;
     return r;
   },
-  async create(p) {
-    if (!E.online) return DemoG.create(p);
-    const r = hydrateFromBackend(await apiPost('/api/file/create', { path: p, content: '/* ' + p + ' */\n' }));
+  async save(p, content) {
+    if (!E.online) return DemoG.save(p, content);
+    const r = hydrateFromBackend(await apiPost('/api/file/save', { path: p, content }));
+    r.msg = 'Saved ' + p;
+    return r;
+  },
+  async create(p, content) {
+    if (!E.online) return DemoG.create(p, content);
+    const r = hydrateFromBackend(await apiPost('/api/file/create', { path: p, content: content ?? ('/* ' + p + ' */\n') }));
     r.msg = 'Created ' + p;
     return r;
   },
@@ -298,7 +305,7 @@ const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PAL = ['#ff5a36', '#b9a8ff', '#d4ff4a', '#4fd1ff', '#ffb347', '#ff7ab6'];
 const hue = (h) => `hsl(${parseInt(h.slice(0, 6), 16) % 360} 78% 62%)`;
 const fd = (t) => new Date(t * 1000).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-const S = { sel: null, mn: null, lca: null, conf: [], V: { x: 0, y: 0, k: 1 }, prev: new Set(), G: null, p: 0 };
+const S = { sel: null, mn: null, lca: null, conf: [], ed: null, V: { x: 0, y: 0, k: 1 }, prev: new Set(), G: null, p: 0 };
 const CH = [['top', 'Opening'], ['now', 'Now'], ['history', 'History'], ['merkle', 'Merkle'], ['dedup', 'Dedup'], ['work', 'Stage'], ['branches', 'Branches']];
 
 let TT;
@@ -618,13 +625,24 @@ function work() {
   const s = status();
   const L = [...s.modified.map((p) => [p, 'modified']), ...s.deleted.map((p) => [p, 'deleted']), ...s.untracked.map((p) => [p, 'untracked'])];
   const R = [...s.staged_added.map((p) => [p, 'new']), ...s.staged_modified.map((p) => [p, 'modified']), ...s.staged_deleted.map((p) => [p, 'deleted'])];
+  const changedSet = new Set(L.map(([p]) => p));
+  const cleanFiles = [...E.wt.keys()].filter((p) => !changedSet.has(p)).sort();
   const row = (p, t, side) =>
     `<div class="fr"><span class="f" data-a="${side ? 'unstage' : 'stage'}" data-p="${esc(p)}" title="${side ? 'Unstage' : 'Stage'}">${esc(p)}</span><span class="tg">${t}</span>` +
     (side ? `<button data-a="unstage" data-p="${esc(p)}">Unstage</button>` : `<button data-a="stage" data-p="${esc(p)}">Stage</button>${t !== 'deleted' ? `<button data-a="edit" data-p="${esc(p)}">Edit</button>` : ''}<button data-a="rmdisk" data-p="${esc(p)}" aria-label="Delete ${esc(p)} from disk">✕</button>`) +
     '</div>';
+  const cleanRow = (p) =>
+    `<div class="fr"><span class="f" data-a="edit" data-p="${esc(p)}" title="Edit ${esc(p)}">${esc(p)}</span><span class="tg">clean</span><button data-a="edit" data-p="${esc(p)}">Edit</button><button data-a="rmdisk" data-p="${esc(p)}" aria-label="Delete ${esc(p)} from disk">✕</button></div>`;
+  const edHtml = S.ed && E.wt.has(S.ed)
+    ? `<div class="fed"><div class="fed-h"><b>Editing: ${esc(S.ed)}</b><button data-a="fclose">Close</button></div><textarea id="fed" aria-label="File content">${esc(E.wt.get(S.ed) || '')}</textarea><div class="fed-b"><button class="p" data-a="fsave">Save</button><button data-a="fsavestage">Save &amp; Stage</button></div></div>`
+    : '';
   $('#wkb').innerHTML =
-    `<div class="wk"><div class="col"><h3>Working tree <small>${L.length} changed</small></h3>${L.map(([p, t]) => row(p, t, 0)).join('') || '<p class="lead" style="margin:14px 0">Clean — nothing to stage.</p>'}<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><button data-a="stageall">Add .</button><button data-a="newfile">+ New file</button><button data-a="editany">Edit a tracked file</button></div></div>` +
+    `<div class="wk"><div class="col"><h3>Working tree <small>${L.length} changed</small></h3>${L.map(([p, t]) => row(p, t, 0)).join('') || '<p class="lead" style="margin:14px 0">Clean — nothing to stage.</p>'}` +
+    `<div class="nf"><input id="nfpath" placeholder="path/to/file.ext" aria-label="New file path"><button data-a="newfile">+ New file</button><button data-a="stageall">Add .</button></div>` +
+    (cleanFiles.length ? `<div class="trk"><div class="trk-h">All tracked files (${cleanFiles.length}) — edit or delete any file</div>${cleanFiles.map(cleanRow).join('')}</div>` : '') +
+    `</div>` +
     `<div class="col"><h3>Staged <small>${R.length} ready</small></h3>${R.map(([p, t]) => row(p, t, 1)).join('') || '<p class="lead" style="margin:14px 0">Empty. Click a file to stage it.</p>'}</div></div>` +
+    edHtml +
     `<div class="cm"><input id="cmsg" placeholder="Describe this change…" aria-label="Commit message" maxlength="120"><input id="cau" placeholder="Author (optional)" aria-label="Author"><button class="p" data-a="commit">Commit →</button></div>`;
 }
 
@@ -709,16 +727,27 @@ document.addEventListener('click', async (e) => {
   if (a === 'stage') return after(await G.stage(p));
   if (a === 'unstage') return after(await G.unstage(p));
   if (a === 'stageall') return after(await G.stageAll());
-  if (a === 'edit') return after(await G.edit(p));
-  if (a === 'rmdisk') return after(await G.remove(p));
-  if (a === 'editany') {
-    const f = [...E.wt.keys()].filter((k) => E.ix.get(k)).sort();
-    if (!f.length) return say('No tracked files to edit', false);
-    return after(await G.edit(f[Math.floor(Math.random() * f.length)]));
+  if (a === 'edit') { S.ed = p; work(); $('#fed')?.focus(); return; }
+  if (a === 'fclose') { S.ed = null; work(); return; }
+  if (a === 'fsave' && S.ed) return after(await G.save(S.ed, $('#fed').value));
+  if (a === 'fsavestage' && S.ed) {
+    const fp = S.ed;
+    await G.save(fp, $('#fed').value);
+    return after(await G.stage(fp));
+  }
+  if (a === 'rmdisk') {
+    if (await confirmD('Delete “' + p + '” from working tree?', 'Delete file')) {
+      if (S.ed === p) S.ed = null;
+      after(await G.remove(p));
+    }
+    return;
   }
   if (a === 'newfile') {
-    const n = ['src/new.c', 'docs/notes.md', 'src/util.c', 'todo.txt', 'src/extra.h'].find((x) => !E.wt.has(x)) || 'file' + Date.now() + '.txt';
-    return after(await G.create(n));
+    const custom = ($('#nfpath')?.value || '').trim();
+    const n = custom || ['src/new.c', 'docs/notes.md', 'src/util.c', 'todo.txt', 'src/extra.h'].find((x) => !E.wt.has(x)) || 'file' + Date.now() + '.txt';
+    const r = await G.create(n);
+    if (r.ok) S.ed = n;
+    return after(r);
   }
   if (a === 'commit') return after(await G.commit($('#cmsg').value, $('#cau').value), { seal: true });
   if (a === 'bnew') return after(await G.branch($('#bname').value.trim()));

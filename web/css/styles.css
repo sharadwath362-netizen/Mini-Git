@@ -146,6 +146,15 @@ h1 em{color:var(--sig)}
 .fr .f:hover{font-style:italic;padding-left:10px}
 .fr .tg{font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid;padding:2px 8px;border-radius:9px}
 .fr button{padding:4px 10px;font-size:11px}
+.nf{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:end}
+.nf input{flex:1 1 180px;min-width:140px}
+.trk{margin-top:20px;padding-top:12px;border-top:1px dashed #0d0c1144}
+.trk-h{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.65;margin-bottom:6px}
+.fed{margin-top:26px;padding:18px;border:1px solid #0d0c1155;border-radius:6px;background:#0d0c110d}
+.fed-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.fed-h b{font:400 22px/1 var(--sf)}
+.fed textarea{width:100%;min-height:150px;background:#0d0c11;color:var(--bone);border:1px solid #0d0c1155;border-radius:4px;padding:12px;font:12px/1.5 var(--mf);resize:vertical;box-sizing:border-box}
+.fed-b{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .cm{margin-top:50px;display:grid;grid-template-columns:2fr 1fr auto;gap:22px;align-items:end}
 @media (max-width:760px){.cm{grid-template-columns:1fr}}
 .cm input{font:400 clamp(26px,3.4vw,46px) var(--sf);letter-spacing:-.02em}

@@ -470,6 +470,15 @@ function graph(keep) {
       const cur = n === E.head.ref, t = n.length > 15 ? n.slice(0, 14) + '…' : n, w = t.length * 7 + (cur ? 34 : 22), py = -40 - i * 26;
       o += `<g transform="translate(0 ${py})"><rect x="${-w / 2}" y="-14" width="${w}" height="21" rx="10.5" fill="${cur ? k : '#0d0c11'}" stroke="${k}"/><text y="0" text-anchor="middle" font-size="11" font-family="JetBrains Mono,monospace" fill="${cur ? '#0d0c11' : k}" font-weight="${cur ? 600 : 400}">${cur ? '● ' : ''}${esc(t)}</text></g>`;
     });
+    if ((pills[c.hash] || []).length) {
+      const bf = [...flat(c.tree).keys()].sort();
+      const shown = bf.slice(0, 4);
+      const extra = bf.length > 4 ? ` +${bf.length - 4}` : '';
+      const label = bf.length ? shown.join(' · ') + extra : '(empty tree)';
+      const bw = Math.min(260, Math.max(96, label.length * 6.2 + 18));
+      const by = -40 - (pills[c.hash].length - 1) * 26 - 30;
+      o += `<g transform="translate(0 ${by})"><rect x="${-bw / 2}" y="-12" width="${bw}" height="20" rx="4" fill="#0d0c11" fill-opacity=".9" stroke="${k}" stroke-opacity=".45"/><text y="1" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono,monospace" fill="#ece6d8" opacity=".82">${esc(label.length > 38 ? label.slice(0, 36) + '…' : label)}</text></g>`;
+    }
     if (!E.head.ref && H === c.hash) o += `<text y="-40" text-anchor="middle" fill="#ff5a36" font-size="11" font-weight="600" font-family="JetBrains Mono,monospace">HEAD · detached</text>`;
     o += '</g></g>';
   });
@@ -492,10 +501,12 @@ function graph(keep) {
 function tip(e, h) {
   const c = E.C.get(h), t = $('#tip');
   if (!c) return;
-  t.innerHTML = `<b>${esc(c.message)}</b>${esc(c.author)} · ${fd(c.timestamp)}<br>${h.slice(0, 12)} · ${c.parents.length ? c.parents.length + ' parent' + (c.parents.length > 1 ? 's' : '') : 'root'}`;
+  const files = [...flat(c.tree).keys()].sort();
+  const fstr = files.length ? `<br>${files.length} file${files.length > 1 ? 's' : ''}: ${esc(files.slice(0, 4).join(', '))}${files.length > 4 ? ` +${files.length - 4}` : ''}` : '';
+  t.innerHTML = `<b>${esc(c.message)}</b>${esc(c.author)} · ${fd(c.timestamp)}<br>${h.slice(0, 12)} · ${c.parents.length ? c.parents.length + ' parent' + (c.parents.length > 1 ? 's' : '') : 'root'}${fstr}`;
   t.classList.add('on');
   t.style.left = Math.min(innerWidth - 280, e.clientX + 16) + 'px';
-  t.style.top = Math.min(innerHeight - 110, e.clientY + 16) + 'px';
+  t.style.top = Math.min(innerHeight - 130, e.clientY + 16) + 'px';
 }
 
 function vp() { const g = $('#vp'); if (g) g.setAttribute('transform', `translate(${S.V.x} ${S.V.y}) scale(${S.V.k})`); }
@@ -525,11 +536,14 @@ function pick(h) { S.sel = h; graph(true); S.mn = null; merkle(); }
 function panel() {
   const c = curC();
   if (!c) return;
+  const files = [...flat(c.tree).keys()].sort();
+  const nonCurBranches = [...E.br].filter(([n, h]) => h === c.hash && n !== E.head.ref).map(([n]) => n).sort();
   $('#gp').innerHTML =
     `<div class="kick" style="margin-bottom:4px">${c.parents.length > 1 ? 'Merge commit' : 'Commit'} ${c.short_hash.slice(0, 7)}${c.hash === hc() ? ' · HEAD' : ''}</div>` +
     `<div class="t">${esc(c.message)}</div>` +
     `<div class="m">${esc(c.author)} · ${fd(c.timestamp)}<br>parents: ${c.parents.map((p) => p.slice(0, 7)).join(' · ') || 'none (root)'}</div>` +
-    `<div class="b"><button data-a="co" data-p="${c.hash}">Checkout</button><button data-a="go" data-p="merkle">Open its tree →</button></div>`;
+    (files.length ? `<div class="gfiles">${files.slice(0, 6).map((f) => `<span>${esc(f)}</span>`).join('')}${files.length > 6 ? `<span>+${files.length - 6} more</span>` : ''}</div>` : '') +
+    `<div class="b"><button data-a="co" data-p="${c.hash}">Checkout</button><button data-a="go" data-p="merkle">Open its tree →</button>${nonCurBranches.map((n) => `<button class="del" data-a="bdel" data-p="${esc(n)}">Delete ${esc(n)}</button>`).join('')}</div>`;
 }
 
 /* merkle */
@@ -615,13 +629,70 @@ function work() {
 }
 
 /* branches */
+function branchFilesGraph(sortedBranches, headFiles) {
+  if (!sortedBranches.length) return '';
+  const allFilesSet = new Set();
+  const branchMaps = new Map();
+  sortedBranches.forEach(([n, h]) => {
+    const c = E.C.get(h);
+    const fm = c ? flat(c.tree) : new Map();
+    branchMaps.set(n, fm);
+    for (const p of fm.keys()) allFilesSet.add(p);
+  });
+  const allFiles = [...allFilesSet].sort();
+  if (!allFiles.length) return '';
+
+  const rowH = 34;
+  const leftX = 24, brW = 190, rightX = 430, fileW = 240;
+  const bh = sortedBranches.length * 56, fh = allFiles.length * rowH;
+  const H = Math.max(bh, fh, 120) + 32;
+  const W = rightX + fileW + 24;
+
+  const brY = (i) => ((H - (sortedBranches.length - 1) * 56) / 2) + i * 56;
+  const flY = (j) => ((H - (allFiles.length - 1) * rowH) / 2) + j * rowH;
+
+  let edges = '', nodes = '';
+  sortedBranches.forEach(([n], i) => {
+    const k = PAL[i % 6], y1 = brY(i), fm = branchMaps.get(n);
+    const cur = n === E.head.ref;
+    allFiles.forEach((f, j) => {
+      if (!fm.has(f)) return;
+      const y2 = flY(j), bhsh = fm.get(f), hhsh = headFiles.get(f);
+      const isDiff = hhsh && hhsh !== bhsh, isOnly = !hhsh;
+      const stroke = isDiff ? '#ffc83d' : isOnly ? '#b89eff' : k;
+      const op = cur || isDiff || isOnly ? 0.85 : 0.45;
+      edges += `<path d="M${leftX + brW} ${y1}C${leftX + brW + 90} ${y1},${rightX - 90} ${y2},${rightX} ${y2}" fill="none" stroke="${stroke}" stroke-opacity="${op}" stroke-width="${isDiff || isOnly ? 2.2 : 1.5}"/>`;
+    });
+    const label = (n.length > 16 ? n.slice(0, 15) + '…' : n) + (cur ? ' ●' : '');
+    nodes += `<g transform="translate(${leftX} ${y1 - 16})"><rect width="${brW}" height="32" rx="16" fill="${cur ? k : '#0d0c11'}" stroke="${k}" stroke-width="1.5"/><text x="14" y="20" font-size="11" font-family="JetBrains Mono,monospace" fill="${cur ? '#0d0c11' : k}" font-weight="${cur ? 600 : 400}">${esc(label)}</text><text x="${brW - 12}" y="20" text-anchor="end" font-size="10" font-family="JetBrains Mono,monospace" fill="${cur ? '#0d0c11' : '#ece6d8'}" opacity="${cur ? .8 : .55}">${fm.size}f</text></g>`;
+  });
+
+  allFiles.forEach((f, j) => {
+    const y2 = flY(j);
+    const fl = f.length > 26 ? '…' + f.slice(-25) : f;
+    nodes += `<g transform="translate(${rightX} ${y2 - 12})"><rect width="${fileW}" height="24" rx="4" fill="#0d0c11" stroke="#ece6d844"/><text x="10" y="16" font-size="11" font-family="JetBrains Mono,monospace" fill="#ece6d8">${esc(fl)}</text></g>`;
+  });
+
+  return `<div class="bfg"><div class="bfg-h">Branch → File Snapshot Graph (gold = modified vs HEAD · lilac = only on branch)</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:420px" role="img" aria-label="Branch to file snapshot graph">${edges}${nodes}</svg></div>`;
+}
+
 function branches() {
   const det = !E.head.ref;
+  const sorted = [...E.br].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const headFiles = hf();
   $('#brb').innerHTML =
     (det ? `<p class="lead" style="color:var(--sig)">HEAD is detached at ${(hc() || '').slice(0, 7)}. Create a branch to keep new work.</p>` : '') +
-    [...E.br].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([n, h]) => {
+    branchFilesGraph(sorted, headFiles) +
+    sorted.map(([n, h]) => {
       const cur = n === E.head.ref, c = E.C.get(h);
-      return `<div class="bw"><div class="nm">${esc(n)}${cur ? ' <i>←HEAD</i>' : ''}</div><div class="hs">${h.slice(0, 7)} · ${c ? esc(c.message.slice(0, 34)) : ''}</div><div class="bt">${cur ? '' : `<button data-a="co" data-p="${esc(n)}">Checkout</button><button data-a="merge" data-p="${esc(n)}">Merge into HEAD</button><button data-a="bdel" data-p="${esc(n)}">Delete</button>`}</div></div>`;
+      const fm = c ? flat(c.tree) : new Map();
+      const fileEntries = [...fm.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      const chips = fileEntries.map(([fp, fh]) => {
+        const hh = headFiles.get(fp);
+        const cls = !hh ? ' only' : hh !== fh ? ' diff' : '';
+        return `<span class="fchip${cls}">${esc(fp)} <b>${fh.slice(0, 6)}</b></span>`;
+      }).join('');
+      return `<div class="bw"><div class="nm">${esc(n)}${cur ? ' <i>←HEAD (checked out)</i>' : ''}</div><div class="hs">${h.slice(0, 7)} · ${fm.size} file${fm.size === 1 ? '' : 's'} · ${c ? esc(c.message.slice(0, 34)) : ''}</div><div class="bt">${cur ? '' : `<button data-a="co" data-p="${esc(n)}">Checkout</button><button data-a="merge" data-p="${esc(n)}">Merge into HEAD</button><button class="del" data-a="bdel" data-p="${esc(n)}">Delete</button>`}</div><div class="bfiles">${chips || '<span class="fchip">no files</span>'}</div></div>`;
     }).join('') +
     `<div class="bn2"><input id="bname" placeholder="new-branch-name" aria-label="New branch name"><button class="p" data-a="bnew">Create at HEAD</button></div>` +
     (S.conf.length ? `<div class="cf"><b>Merge conflicts</b> — choose a side for each file, then commit in chapter 05.${S.conf.map((c, i) => `<pre><b>${esc(c.p)}</b>\n<<<<<<< ours\n${esc(c.ours)}\n=======\n${esc(c.theirs)}\n>>>>>>> theirs</pre><button data-a="rs" data-p="${i}:o">Keep ours</button> <button data-a="rs" data-p="${i}:t">Keep theirs</button>`).join('')}</div>` : '');
